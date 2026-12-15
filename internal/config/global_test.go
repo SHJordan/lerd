@@ -419,6 +419,18 @@ func TestCloneGlobalConfig_PublishedPortsDeepCopied(t *testing.T) {
 	}
 }
 
+// The dashboard reads ui.trusted_origins on every request off the cached
+// config, so a clone must not share the list.
+func TestCloneGlobalConfig_TrustedOriginsDeepCopied(t *testing.T) {
+	cfg := &GlobalConfig{}
+	cfg.UI.TrustedOrigins = []string{"https://lerd.dev.example.com"}
+	clone := cloneGlobalConfig(cfg)
+	clone.UI.TrustedOrigins[0] = "https://evil.example"
+	if got := cfg.UI.TrustedOrigins[0]; got != "https://lerd.dev.example.com" {
+		t.Errorf("mutating the clone must not affect the original: got %q", got)
+	}
+}
+
 func TestExtensions_AddIdempotent(t *testing.T) {
 	cfg := &GlobalConfig{}
 	cfg.AddExtension("redis")

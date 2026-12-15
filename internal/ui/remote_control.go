@@ -224,7 +224,7 @@ func passesCSRF(r *http.Request) bool {
 	case "same-origin", "same-site", "none":
 		return true
 	case "cross-site":
-		return allowedCORSOrigins[r.Header.Get("Origin")]
+		return originTrusted(r.Header.Get("Origin"))
 	}
 	return r.Header.Get(csrfHeader) != ""
 }

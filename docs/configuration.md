@@ -103,6 +103,11 @@ ui:
                           # the dashboard shows the same lerd. Empty means the
                           # default theme. Set from the dashboard's System page.
                           # See features/dashboard-themes.md.
+  trusted_origins: []    # optional. Extra origins allowed to open the dashboard's
+                          # websockets and call its API, each one exact
+                          # scheme://host[:port]. For a dashboard served by a
+                          # reverse proxy on another hostname, which lerd
+                          # otherwise refuses. See usage/remote-development.md.
 tray:
   disabled: false         # optional. Set true (or run lerd tray off) to keep the
                           # system tray applet out of lerd start and lerd install,

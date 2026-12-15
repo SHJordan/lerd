@@ -56,7 +56,7 @@ func wsOriginAllowed(r *http.Request) bool {
 	if origin == "" {
 		return true
 	}
-	if allowedCORSOrigins[origin] {
+	if originTrusted(origin) {
 		return true
 	}
 	u, err := url.Parse(origin)
@@ -105,7 +105,7 @@ func isLocalNetworkHost(hostport string) bool {
 // ReadFrame / WriteText. The http.ResponseWriter must support Hijack.
 func wsUpgrade(w http.ResponseWriter, r *http.Request) (*wsConn, error) {
 	if !wsOriginAllowed(r) {
-		return nil, errors.New("websocket origin not allowed")
+		return nil, errors.New("websocket origin not allowed: a dashboard served through a reverse proxy on another hostname lists its origin under ui.trusted_origins")
 	}
 	if !strings.EqualFold(r.Header.Get("Upgrade"), "websocket") {
 		return nil, errors.New("missing Upgrade: websocket header")
