@@ -93,6 +93,47 @@ func TestHostMode_NamesTheLegThatFails(t *testing.T) {
 	}
 }
 
+// Ports below 1024 need the port forward and unprivileged ones do not, so with
+// none installed the former keep nginx in its container and the latter do not.
+func TestHostMode_UnprivilegedPortsNeedNoForward(t *testing.T) {
+	hostModeLegs(t, config.Site{Name: "shop", Domains: []string{"shop.test"}, Path: "/srv/shop"})
+	portsForwarded = func() bool { return false }
+	setPorts := func(httpPort, httpsPort int) {
+		cfg := &config.GlobalConfig{}
+		cfg.PHP.Runtime = config.PHPRuntimeNative
+		cfg.Nginx.HTTPPort, cfg.Nginx.HTTPSPort = httpPort, httpsPort
+		_ = config.SaveGlobal(cfg)
+	}
+	cases := []struct {
+		name       string
+		httpPort   int
+		httpsPort  int
+		wantReason bool
+	}{
+		{"both unprivileged", 18080, 18443, false},
+		{"one privileged", 80, 18443, true},
+		{"both privileged", 80, 443, true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			setPorts(c.httpPort, c.httpsPort)
+			why := HostModeBlocker()
+			if got := strings.Contains(why, "lerd install"); got != c.wantReason {
+				t.Errorf("HostModeBlocker() with ports %d and %d and no forward = %q, want the forward reason: %v", c.httpPort, c.httpsPort, why, c.wantReason)
+			}
+		})
+	}
+
+	// With nothing to forward, Place moves nginx to the host with no forward installed.
+	setPorts(18080, 18443)
+	if err := config.SetNginxOnHost(false); err != nil {
+		t.Fatal(err)
+	}
+	if moved, err := Place(); err != nil || !moved || !OnHost() {
+		t.Errorf("Place() = %v, %v with unprivileged ports and no forward, OnHost() = %v; want nginx moved to the host", moved, err, OnHost())
+	}
+}
+
 // The container image carries mime.types and fastcgi_params; the host's nginx
 // reads lerd's own copies beside nginx.conf, the port fastcgi_params passes is
 // the public one, and nginx's own redirects stay relative to what was asked.
